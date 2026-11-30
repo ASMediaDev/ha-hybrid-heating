@@ -1,0 +1,123 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up hybrid heating",
+        "description": "Radiator as base load, infrared panel as booster at the desk.",
+        "data": {
+          "name": "Name",
+          "climate_entity": "Thermostat (radiator)",
+          "heater_entity": "Infrared panel (plug)",
+          "desk_presence_entity": "Desk presence sensor",
+          "person_entities": "Persons / presence",
+          "schedule_entity": "Schedule",
+          "temperature_sensor": "Room temperature sensor"
+        },
+        "data_description": {
+          "climate_entity": "Climate entity of the radiator, e.g. tado via HomeKit.",
+          "heater_entity": "Switchable plug of the infrared panel.",
+          "desk_presence_entity": "Optional. Infrared only runs while presence is detected here.",
+          "person_entities": "Optional. Persons, device trackers or zone.home for geofencing. If nobody is home, temperature is lowered.",
+          "schedule_entity": "Optional. Schedule helper: on = comfort, off = eco.",
+          "temperature_sensor": "Optional. Sensor outside the infrared beam. Otherwise the thermostat reading is used."
+        }
+      },
+      "settings": {
+        "title": "Temperatures and behaviour",
+        "data": {
+          "away_temp": "Away temperature",
+          "eco_temp": "Eco temperature",
+          "hysteresis": "Infrared hysteresis",
+          "desk_off_delay": "Presence off delay",
+          "ir_max_runtime": "Max. infrared runtime",
+          "desk_on_delay": "Presence on delay",
+          "ir_only_outside_schedule": "Outside schedule: infrared only",
+          "compensation": "Thermostat compensation",
+          "max_offset": "Max. compensation"
+        },
+        "data_description": {
+          "away_temp": "Radiator setpoint when nobody is home.",
+          "eco_temp": "Radiator setpoint at home outside the schedule.",
+          "hysteresis": "Infrared turns on this far below the setpoint and off when the setpoint is reached.",
+          "desk_off_delay": "How long the desk counts as occupied after the last detection.",
+          "ir_max_runtime": "Safety: after this continuous runtime the panel is locked until you leave the desk. 0 = unlimited.",
+          "desk_on_delay": "Presence must be detected this long before heating starts. Avoids switching on when just passing by.",
+          "ir_only_outside_schedule": "At the desk outside the schedule the radiator stays at eco and only the panel heats. The evening override makes the radiator heat as well.",
+          "compensation": "If the thermostat reads warmer at the radiator than the room sensor, its setpoint is raised by the difference.",
+          "max_offset": "Upper limit for raising the thermostat setpoint."
+        }
+      }
+    },
+    "error": {
+      "same_entity": "Thermostat and plug must be different entities."
+    },
+    "abort": {
+      "already_configured": "This combination is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Temperatures and behaviour",
+        "data": {
+          "climate_entity": "Thermostat (radiator)",
+          "heater_entity": "Infrared panel (plug)",
+          "desk_presence_entity": "Desk presence sensor",
+          "person_entities": "Persons / presence",
+          "schedule_entity": "Schedule",
+          "temperature_sensor": "Room temperature sensor",
+          "away_temp": "Away temperature",
+          "eco_temp": "Eco temperature",
+          "hysteresis": "Infrared hysteresis",
+          "desk_off_delay": "Presence off delay",
+          "ir_max_runtime": "Max. infrared runtime",
+          "desk_on_delay": "Presence on delay",
+          "ir_only_outside_schedule": "Outside schedule: infrared only",
+          "compensation": "Thermostat compensation",
+          "max_offset": "Max. compensation"
+        },
+        "data_description": {
+          "climate_entity": "Climate entity of the radiator, e.g. tado via HomeKit.",
+          "heater_entity": "Switchable plug of the infrared panel.",
+          "desk_presence_entity": "Optional. Infrared only runs while presence is detected here.",
+          "person_entities": "Optional. Persons, device trackers or zone.home for geofencing. If nobody is home, temperature is lowered.",
+          "schedule_entity": "Optional. Schedule helper: on = comfort, off = eco.",
+          "temperature_sensor": "Optional. Sensor outside the infrared beam. Otherwise the thermostat reading is used.",
+          "away_temp": "Radiator setpoint when nobody is home.",
+          "eco_temp": "Radiator setpoint at home outside the schedule.",
+          "hysteresis": "Infrared turns on this far below the setpoint and off when the setpoint is reached.",
+          "desk_off_delay": "How long the desk counts as occupied after the last detection.",
+          "ir_max_runtime": "Safety: after this continuous runtime the panel is locked until you leave the desk. 0 = unlimited.",
+          "desk_on_delay": "Presence must be detected this long before heating starts. Avoids switching on when just passing by.",
+          "ir_only_outside_schedule": "At the desk outside the schedule the radiator stays at eco and only the panel heats. The evening override makes the radiator heat as well.",
+          "compensation": "If the thermostat reads warmer at the radiator than the room sensor, its setpoint is raised by the difference.",
+          "max_offset": "Upper limit for raising the thermostat setpoint."
+        }
+      }
+    },
+    "error": {
+      "same_entity": "Thermostat and plug must be different entities."
+    }
+  },
+  "entity": {
+    "climate": {
+      "hybrid": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Auto",
+              "comfort": "Comfort",
+              "eco": "Eco",
+              "away": "Away"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "override": {
+        "name": "Evening override"
+      }
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hybridheizung einrichten",
+        "description": "Heizkörper als Grundlast, Infrarotpanel als Booster am Schreibtisch.",
+        "data": {
+          "name": "Name",
+          "climate_entity": "Thermostat (Heizkörper)",
+          "heater_entity": "Infrarotpanel (Steckdose)",
+          "desk_presence_entity": "Präsenzmelder Schreibtisch",
+          "person_entities": "Personen / Anwesenheit",
+          "schedule_entity": "Zeitplan",
+          "temperature_sensor": "Raumtemperatursensor"
+        },
+        "data_description": {
+          "climate_entity": "Klima-Entität des Heizkörpers, z. B. tado über HomeKit.",
+          "heater_entity": "Schaltbare Steckdose des Infrarotpanels.",
+          "desk_presence_entity": "Optional. Infrarot läuft nur, wenn hier Präsenz erkannt wird.",
+          "person_entities": "Optional. Personen, Geräte-Tracker oder zone.home für Geofencing. Ist niemand zu Hause, wird abgesenkt.",
+          "schedule_entity": "Optional. Zeitplan-Helfer: an = Komforttemperatur, aus = Eco-Temperatur.",
+          "temperature_sensor": "Optional. Sensor außerhalb des Infrarot-Strahlbereichs. Sonst wird der Wert vom Thermostat verwendet."
+        }
+      },
+      "settings": {
+        "title": "Temperaturen und Verhalten",
+        "data": {
+          "away_temp": "Abwesend-Temperatur",
+          "eco_temp": "Eco-Temperatur",
+          "hysteresis": "Hysterese Infrarot",
+          "desk_off_delay": "Nachlaufzeit Präsenz",
+          "ir_max_runtime": "Max. Infrarot-Laufzeit",
+          "desk_on_delay": "Einschaltverzögerung Präsenz",
+          "ir_only_outside_schedule": "Außerhalb des Zeitplans nur Infrarot",
+          "compensation": "tado-Ausgleich",
+          "max_offset": "Max. Ausgleich"
+        },
+        "data_description": {
+          "away_temp": "Heizkörper-Soll, wenn niemand zu Hause ist.",
+          "eco_temp": "Heizkörper-Soll zu Hause außerhalb des Zeitplans.",
+          "hysteresis": "Infrarot schaltet ein, wenn die Raumtemperatur so weit unter dem Soll liegt, und aus bei Erreichen des Solls.",
+          "desk_off_delay": "So lange gilt der Schreibtisch nach dem letzten Erkennen noch als belegt.",
+          "ir_max_runtime": "Schutz: nach dieser Dauer am Stück wird das Panel bis zum Verlassen des Schreibtischs gesperrt. 0 = unbegrenzt.",
+          "desk_on_delay": "So lange muss Präsenz am Schreibtisch erkannt werden, bevor geheizt wird. Verhindert Einschalten beim kurzen Reingehen.",
+          "ir_only_outside_schedule": "Am Schreibtisch außerhalb des Zeitplans bleibt der Heizkörper auf Eco, nur das Panel heizt. Mit dem Abend-Override heizt der Heizkörper trotzdem mit.",
+          "compensation": "Misst das Thermostat am Heizkörper wärmer als der Raumsensor, wird sein Soll um die Differenz angehoben.",
+          "max_offset": "Obergrenze für die Anhebung des Thermostat-Solls."
+        }
+      }
+    },
+    "error": {
+      "same_entity": "Thermostat und Steckdose müssen unterschiedliche Entitäten sein."
+    },
+    "abort": {
+      "already_configured": "Diese Kombination ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Temperaturen und Verhalten",
+        "data": {
+          "climate_entity": "Thermostat (Heizkörper)",
+          "heater_entity": "Infrarotpanel (Steckdose)",
+          "desk_presence_entity": "Präsenzmelder Schreibtisch",
+          "person_entities": "Personen / Anwesenheit",
+          "schedule_entity": "Zeitplan",
+          "temperature_sensor": "Raumtemperatursensor",
+          "away_temp": "Abwesend-Temperatur",
+          "eco_temp": "Eco-Temperatur",
+          "hysteresis": "Hysterese Infrarot",
+          "desk_off_delay": "Nachlaufzeit Präsenz",
+          "ir_max_runtime": "Max. Infrarot-Laufzeit",
+          "desk_on_delay": "Einschaltverzögerung Präsenz",
+          "ir_only_outside_schedule": "Außerhalb des Zeitplans nur Infrarot",
+          "compensation": "tado-Ausgleich",
+          "max_offset": "Max. Ausgleich"
+        },
+        "data_description": {
+          "climate_entity": "Klima-Entität des Heizkörpers, z. B. tado über HomeKit.",
+          "heater_entity": "Schaltbare Steckdose des Infrarotpanels.",
+          "desk_presence_entity": "Optional. Infrarot läuft nur, wenn hier Präsenz erkannt wird.",
+          "person_entities": "Optional. Personen, Geräte-Tracker oder zone.home für Geofencing. Ist niemand zu Hause, wird abgesenkt.",
+          "schedule_entity": "Optional. Zeitplan-Helfer: an = Komforttemperatur, aus = Eco-Temperatur.",
+          "temperature_sensor": "Optional. Sensor außerhalb des Infrarot-Strahlbereichs. Sonst wird der Wert vom Thermostat verwendet.",
+          "away_temp": "Heizkörper-Soll, wenn niemand zu Hause ist.",
+          "eco_temp": "Heizkörper-Soll zu Hause außerhalb des Zeitplans.",
+          "hysteresis": "Infrarot schaltet ein, wenn die Raumtemperatur so weit unter dem Soll liegt, und aus bei Erreichen des Solls.",
+          "desk_off_delay": "So lange gilt der Schreibtisch nach dem letzten Erkennen noch als belegt.",
+          "ir_max_runtime": "Schutz: nach dieser Dauer am Stück wird das Panel bis zum Verlassen des Schreibtischs gesperrt. 0 = unbegrenzt.",
+          "desk_on_delay": "So lange muss Präsenz am Schreibtisch erkannt werden, bevor geheizt wird. Verhindert Einschalten beim kurzen Reingehen.",
+          "ir_only_outside_schedule": "Am Schreibtisch außerhalb des Zeitplans bleibt der Heizkörper auf Eco, nur das Panel heizt. Mit dem Abend-Override heizt der Heizkörper trotzdem mit.",
+          "compensation": "Misst das Thermostat am Heizkörper wärmer als der Raumsensor, wird sein Soll um die Differenz angehoben.",
+          "max_offset": "Obergrenze für die Anhebung des Thermostat-Solls."
+        }
+      }
+    },
+    "error": {
+      "same_entity": "Thermostat und Steckdose müssen unterschiedliche Entitäten sein."
+    }
+  },
+  "entity": {
+    "climate": {
+      "hybrid": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Automatik",
+              "comfort": "Komfort",
+              "eco": "Eco",
+              "away": "Abwesend"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "override": {
+        "name": "Abend-Override"
+      }
+    }
+  }
+}
