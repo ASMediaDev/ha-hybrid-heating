@@ -134,7 +134,7 @@ async def test_on_delay_and_ir_only(hass, freezer):
     assert hass.states.get(sw).state == "off"
     assert hass.states.get(ENT).attributes["betriebsart"] == "desk_ir"
 
-async def test_compensation(hass):
+async def test_compensation(hass, freezer):
     set_temp, on, off = await setup(hass, {**NEW, "desk_on_delay": 0})
     # tado misst 19,1 am Heizkörper, Raum 16,3 -> Ausgleich 2,5..3 K
     hass.states.async_set(CLIMATE, "heat", {"hvac_modes": ["off","heat"], "temperature": 18, "current_temperature": 19.1})
@@ -142,8 +142,36 @@ async def test_compensation(hass):
     st = hass.states.get(ENT).attributes
     assert st["tado_ausgleich_k"] == 3.0
     assert set_temp[-1].data["temperature"] == 23.0
-    # Raum warm -> Ausgleich wird nicht weiter erhöht, sinkt bei kleinerer Differenz
+    # Raum warm -> Ausgleich sinkt, aber höchstens alle 10 Minuten
     hass.states.async_set(CLIMATE, "heat", {"hvac_modes": ["off","heat"], "temperature": 23, "current_temperature": 21.0})
     hass.states.async_set(TEMP, "20.2"); await hass.async_block_till_done()
+    assert hass.states.get(ENT).attributes["tado_ausgleich_k"] == 3.0
+    freezer.tick(timedelta(minutes=11))
+    hass.states.async_set(TEMP, "20.1"); await hass.async_block_till_done()
     assert hass.states.get(ENT).attributes["tado_ausgleich_k"] == 1.0
     assert set_temp[-1].data["temperature"] == 21.0
+
+
+async def test_sensor_dropout(hass, freezer):
+    set_temp, on, off = await setup(hass, {**NEW, "desk_on_delay": 0})
+    hass.states.async_set(CLIMATE, "heat", {"hvac_modes": ["off","heat"], "temperature": 18, "current_temperature": 22.0})
+    hass.states.async_set(TEMP, "19.5"); hass.states.async_set(SCHED, "on"); await hass.async_block_till_done()
+    a = hass.states.get(ENT).attributes
+    assert a["tado_ausgleich_k"] == 2.5 and a["temperatur_quelle"] == "raumsensor"
+    # Raumsensor fällt aus -> letzter Wert wird gehalten, Ausgleich bleibt
+    hass.states.async_set(TEMP, "unavailable"); await hass.async_block_till_done()
+    a = hass.states.get(ENT).attributes
+    assert a["current_temperature"] == 19.5
+    assert a["temperatur_quelle"] == "raumsensor_gehalten"
+    assert a["tado_ausgleich_k"] == 2.5
+    # nach 30 Minuten: Schätzung aus tado minus Ausgleich, nicht die rohe tado-Temperatur
+    freezer.tick(timedelta(minutes=31))
+    hass.states.async_set(CLIMATE, "heat", {"hvac_modes": ["off","heat"], "temperature": 20.5, "current_temperature": 22.4})
+    await hass.async_block_till_done()
+    a = hass.states.get(ENT).attributes
+    assert a["temperatur_quelle"] == "tado_geschaetzt"
+    assert a["current_temperature"] == 19.9
+    assert a["tado_ausgleich_k"] == 2.5
+    # Sensor wieder da -> normale Regelung
+    hass.states.async_set(TEMP, "19.8"); await hass.async_block_till_done()
+    assert hass.states.get(ENT).attributes["temperatur_quelle"] == "raumsensor"

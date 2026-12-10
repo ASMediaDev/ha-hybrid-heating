@@ -71,5 +71,6 @@ pytest
 
 ## Changelog
 
+- **0.2.1** – Raumsensor-Ausfall: letzter Wert wird 30 min gehalten, danach Schätzung aus tado minus Ausgleich (kein Flattern mehr); tado-Ausgleich ändert sich höchstens alle 10 min; neues Attribut `temperatur_quelle`.
 - **0.2.0** – Einschaltverzögerung Präsenz, „Außerhalb des Zeitplans nur Infrarot“, Abend-Override mit Mitternachts-Reset, automatischer tado-Ausgleich.
 - **0.1.0** – Erste Version.

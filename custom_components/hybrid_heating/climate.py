@@ -56,6 +56,9 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.restore_state import RestoreEntity
 import homeassistant.util.dt as dt_util
 
+SENSOR_HOLD = timedelta(minutes=30)  # letzten Raumsensorwert so lange halten
+OFFSET_MIN_INTERVAL = timedelta(minutes=10)  # Ausgleich höchstens so oft ändern
+
 from .const import (
     CONF_AWAY_TEMP,
     CONF_CLIMATE,
@@ -158,6 +161,10 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
         self._desk_off_unsub = None
         self._desk_on_unsub = None
         self._offset = 0.0  # aktueller tado-Ausgleich in K
+        self._offset_changed: datetime | None = None
+        self._last_room_temp: float | None = None
+        self._last_room_temp_at: datetime | None = None
+        self._temp_source = "unbekannt"
         self._mode: str | None = None
         self._radiator_target: float | str | None = None  # zuletzt gesendetes Soll
         self._ir_since: datetime | None = None
@@ -301,14 +308,7 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
             return True
         return self._is_on(self._schedule)
 
-    def _room_temperature(self) -> float | None:
-        if self._temp_sensor:
-            st = self._state(self._temp_sensor)
-            if st is not None and st.state not in INVALID_STATES:
-                try:
-                    return float(st.state)
-                except ValueError:
-                    pass
+    def _tado_temperature(self) -> float | None:
         st = self._state(self._climate)
         if st is not None and (temp := st.attributes.get(ATTR_CURRENT_TEMPERATURE)) is not None:
             try:
@@ -316,6 +316,44 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
             except (TypeError, ValueError):
                 return None
         return None
+
+    def _room_temperature(self) -> float | None:
+        """Raumtemperatur bestimmen und die Quelle merken.
+
+        Fällt der Raumsensor aus, wird zuerst der letzte Wert gehalten
+        (SENSOR_HOLD). Danach wird aus der tado-Temperatur abzüglich des
+        zuletzt gültigen Ausgleichs geschätzt - nie die rohe tado-Temperatur,
+        die am Heizkörper deutlich zu hoch misst.
+        """
+        now = dt_util.utcnow()
+        if self._temp_sensor:
+            st = self._state(self._temp_sensor)
+            if st is not None and st.state not in INVALID_STATES:
+                try:
+                    temp = float(st.state)
+                except ValueError:
+                    pass
+                else:
+                    self._last_room_temp = temp
+                    self._last_room_temp_at = now
+                    self._temp_source = "raumsensor"
+                    return temp
+            if (
+                self._last_room_temp is not None
+                and self._last_room_temp_at is not None
+                and now - self._last_room_temp_at <= SENSOR_HOLD
+            ):
+                self._temp_source = "raumsensor_gehalten"
+                return self._last_room_temp
+            tado = self._tado_temperature()
+            if tado is None:
+                self._temp_source = "unbekannt"
+                return None
+            self._temp_source = "tado_geschaetzt"
+            return round(tado - self._offset, 1)
+        tado = self._tado_temperature()
+        self._temp_source = "tado" if tado is not None else "unbekannt"
+        return tado
 
     def _compute_mode(self) -> str:
         if self._attr_hvac_mode == HVACMode.OFF:
@@ -370,6 +408,7 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
                 target = min(target + self._offset, 25.0)
             else:
                 self._offset = 0.0
+                self._offset_changed = None
             await self._async_apply_radiator(mode, target)
 
             ir_on_now = self._is_on(self._heater)
@@ -381,26 +420,34 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
     def _update_offset(self, room_temp: float | None) -> None:
         """tado misst am Heizkörper zu warm: Soll um die Differenz anheben.
 
-        0,5-K-Schritte mit Hysterese (kein Flattern), begrenzt auf max_offset.
-        Ist der Raum warm genug, wird der Ausgleich nicht weiter erhöht.
+        0,5-K-Schritte mit Hysterese, begrenzt auf max_offset und höchstens
+        eine Änderung alle OFFSET_MIN_INTERVAL. Ist der Raum warm genug, wird
+        der Ausgleich nicht weiter erhöht. Ohne echten Raumsensorwert bleibt
+        der Ausgleich eingefroren.
         """
-        if not self._compensation or not self._temp_sensor or room_temp is None:
+        if not self._compensation or not self._temp_sensor:
             self._offset = 0.0
             return
-        st = self._state(self._climate)
-        if st is None or (tado := st.attributes.get(ATTR_CURRENT_TEMPERATURE)) is None:
+        if room_temp is None or self._temp_source != "raumsensor":
+            return  # Sensor weg/gehalten: Ausgleich einfrieren
+        tado = self._tado_temperature()
+        if tado is None:
             return
-        try:
-            raw = float(tado) - room_temp
-        except (TypeError, ValueError):
-            return
-        raw = max(0.0, min(raw, self._max_offset))
+        raw = max(0.0, min(tado - room_temp, self._max_offset))
         if abs(raw - self._offset) < 0.5:
             return
         new = round(raw * 2) / 2
         if room_temp >= self._attr_target_temperature and new > self._offset:
             return
+        now = dt_util.utcnow()
+        if (
+            self._offset > 0
+            and self._offset_changed is not None
+            and now - self._offset_changed < OFFSET_MIN_INTERVAL
+        ):
+            return
         self._offset = new
+        self._offset_changed = now
 
     def _decide_ir(self, mode: str, temp: float | None, ir_on_now: bool) -> bool:
         if not self._ir_allowed(mode):
@@ -500,6 +547,7 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
             "betriebsart": self._mode,
             "heizkoerper_soll": self._radiator_target,
             "tado_ausgleich_k": self._offset,
+            "temperatur_quelle": self._temp_source,
             "abend_override": self._override_active(),
             "infrarot_aktiv": self._is_on(self._heater),
             "infrarot_laufzeit_min": runtime,
