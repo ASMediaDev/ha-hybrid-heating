@@ -22,7 +22,7 @@ EXTRA = {"desk_on_delay": 0, "ir_only_outside_schedule": False, "compensation": 
 
 async def setup(hass, extra=None):
     global EXTRA
-    EXTRA = extra or {"desk_on_delay": 0, "ir_only_outside_schedule": False, "compensation": False, "max_offset": 3}
+    EXTRA = extra or {"desk_on_delay": 0, "ir_only_outside_schedule": False, "compensation": False, "max_offset": 3, "boost": False}
     from homeassistant.setup import async_setup_component
     await async_setup_component(hass, "climate", {})
     await async_setup_component(hass, "homeassistant", {})
@@ -106,7 +106,7 @@ async def test_options(hass: HomeAssistant):
     assert st is not None and st.attributes["zeitplan_aktiv"] is True
 
 
-NEW = {"desk_on_delay": 2, "ir_only_outside_schedule": True, "compensation": True, "max_offset": 3}
+NEW = {"desk_on_delay": 2, "ir_only_outside_schedule": True, "compensation": True, "max_offset": 3, "boost": False}
 
 async def test_on_delay_and_ir_only(hass, freezer):
     set_temp, on, off = await setup(hass, NEW)   # Zeitplan aus
@@ -175,3 +175,23 @@ async def test_sensor_dropout(hass, freezer):
     # Sensor wieder da -> normale Regelung
     hass.states.async_set(TEMP, "19.8"); await hass.async_block_till_done()
     assert hass.states.get(ENT).attributes["temperatur_quelle"] == "raumsensor"
+
+
+async def test_boost(hass):
+    set_temp, on, off = await setup(hass, {**NEW, "desk_on_delay": 0, "boost": True})
+    hass.states.async_set(CLIMATE, "heat", {"hvac_modes": ["off","heat"], "temperature": 18, "current_temperature": 18.0})
+    hass.states.async_set(TEMP, "16.0"); hass.states.async_set(SCHED, "on"); await hass.async_block_till_done()
+    a = hass.states.get(ENT).attributes
+    assert a["aufheiz_boost"] is True
+    assert set_temp[-1].data["temperature"] == 25.0
+    # 19,2 °C: noch im Boost (Ausstieg erst bei Soll - 0,5)
+    hass.states.async_set(TEMP, "19.2"); await hass.async_block_till_done()
+    assert hass.states.get(ENT).attributes["aufheiz_boost"] is True
+    # 19,6 °C: Boost aus, normale Regelung mit Ausgleich
+    hass.states.async_set(TEMP, "19.6"); await hass.async_block_till_done()
+    a = hass.states.get(ENT).attributes
+    assert a["aufheiz_boost"] is False
+    assert set_temp[-1].data["temperature"] < 25.0
+    # Eco: kein Boost
+    hass.states.async_set(SCHED, "off"); hass.states.async_set(TEMP, "15.0"); await hass.async_block_till_done()
+    assert hass.states.get(ENT).attributes["aufheiz_boost"] is False

@@ -33,7 +33,8 @@
           "desk_on_delay": "Presence on delay",
           "ir_only_outside_schedule": "Outside schedule: infrared only",
           "compensation": "Thermostat compensation",
-          "max_offset": "Max. compensation"
+          "max_offset": "Max. compensation",
+          "boost": "Warm-up boost"
         },
         "data_description": {
           "away_temp": "Radiator setpoint when nobody is home.",
@@ -44,7 +45,8 @@
           "desk_on_delay": "Presence must be detected this long before heating starts. Avoids switching on when just passing by.",
           "ir_only_outside_schedule": "At the desk outside the schedule the radiator stays at eco and only the panel heats. The evening override makes the radiator heat as well.",
           "compensation": "If the thermostat reads warmer at the radiator than the room sensor, its setpoint is raised by the difference.",
-          "max_offset": "Upper limit for raising the thermostat setpoint."
+          "max_offset": "Upper limit for raising the thermostat setpoint.",
+          "boost": "While the room is more than 1 K below the setpoint, the thermostat is set to its maximum so the valve opens fully."
         }
       }
     },
@@ -74,7 +76,8 @@
           "desk_on_delay": "Presence on delay",
           "ir_only_outside_schedule": "Outside schedule: infrared only",
           "compensation": "Thermostat compensation",
-          "max_offset": "Max. compensation"
+          "max_offset": "Max. compensation",
+          "boost": "Warm-up boost"
         },
         "data_description": {
           "climate_entity": "Climate entity of the radiator, e.g. tado via HomeKit.",
@@ -91,7 +94,8 @@
           "desk_on_delay": "Presence must be detected this long before heating starts. Avoids switching on when just passing by.",
           "ir_only_outside_schedule": "At the desk outside the schedule the radiator stays at eco and only the panel heats. The evening override makes the radiator heat as well.",
           "compensation": "If the thermostat reads warmer at the radiator than the room sensor, its setpoint is raised by the difference.",
-          "max_offset": "Upper limit for raising the thermostat setpoint."
+          "max_offset": "Upper limit for raising the thermostat setpoint.",
+          "boost": "While the room is more than 1 K below the setpoint, the thermostat is set to its maximum so the valve opens fully."
         }
       }
     },

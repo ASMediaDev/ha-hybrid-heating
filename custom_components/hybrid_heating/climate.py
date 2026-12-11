@@ -58,10 +58,14 @@ import homeassistant.util.dt as dt_util
 
 SENSOR_HOLD = timedelta(minutes=30)  # letzten Raumsensorwert so lange halten
 OFFSET_MIN_INTERVAL = timedelta(minutes=10)  # Ausgleich höchstens so oft ändern
+BOOST_BELOW = 1.0  # K unter Soll: Thermostat auf Maximum
+BOOST_EXIT = 0.5  # K unter Soll: Boost beenden
+RADIATOR_MAX = 25.0
 
 from .const import (
     CONF_AWAY_TEMP,
     CONF_CLIMATE,
+    CONF_BOOST,
     CONF_COMPENSATION,
     CONF_DESK_OFF_DELAY,
     CONF_DESK_ON_DELAY,
@@ -76,6 +80,7 @@ from .const import (
     CONF_SCHEDULE,
     CONF_TEMP_SENSOR,
     DEFAULT_COMFORT_TEMP,
+    DEFAULT_BOOST,
     DEFAULT_COMPENSATION,
     DEFAULT_DESK_ON_DELAY,
     DEFAULT_IR_ONLY_OUTSIDE_SCHEDULE,
@@ -141,6 +146,8 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
             cfg.get(CONF_IR_ONLY_OUTSIDE_SCHEDULE, DEFAULT_IR_ONLY_OUTSIDE_SCHEDULE)
         )
         self._compensation = bool(cfg.get(CONF_COMPENSATION, DEFAULT_COMPENSATION))
+        self._boost_enabled = bool(cfg.get(CONF_BOOST, DEFAULT_BOOST))
+        self._boost = False
         self._max_offset = float(cfg.get(CONF_MAX_OFFSET, DEFAULT_MAX_OFFSET))
         self._entry_id = entry.entry_id
 
@@ -405,10 +412,15 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
             }[mode]
             if mode in (MODE_COMFORT, MODE_DESK):
                 self._update_offset(temp)
-                target = min(target + self._offset, 25.0)
+                self._update_boost(temp)
+                if self._boost:
+                    target = RADIATOR_MAX
+                else:
+                    target = min(target + self._offset, RADIATOR_MAX)
             else:
                 self._offset = 0.0
                 self._offset_changed = None
+                self._boost = False
             await self._async_apply_radiator(mode, target)
 
             ir_on_now = self._is_on(self._heater)
@@ -416,6 +428,22 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
             await self._async_apply_ir(want_ir, ir_on_now)
 
             self.async_write_ha_state()
+
+    def _update_boost(self, room_temp: float | None) -> None:
+        """Aufheiz-Boost: weit unter Soll das Thermostat ganz aufdrehen.
+
+        tado misst am Heizkörper zu warm und drosselt das Ventil sonst schon,
+        bevor der Raum warm ist. Ein- bei Soll-1 K, aus bei Soll-0,5 K.
+        """
+        if not self._boost_enabled or room_temp is None:
+            self._boost = False
+            return
+        target = self._attr_target_temperature
+        if self._boost:
+            if room_temp >= target - BOOST_EXIT:
+                self._boost = False
+        elif room_temp <= target - BOOST_BELOW:
+            self._boost = True
 
     def _update_offset(self, room_temp: float | None) -> None:
         """tado misst am Heizkörper zu warm: Soll um die Differenz anheben.
@@ -548,6 +576,7 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
             "heizkoerper_soll": self._radiator_target,
             "tado_ausgleich_k": self._offset,
             "temperatur_quelle": self._temp_source,
+            "aufheiz_boost": self._boost,
             "abend_override": self._override_active(),
             "infrarot_aktiv": self._is_on(self._heater),
             "infrarot_laufzeit_min": runtime,

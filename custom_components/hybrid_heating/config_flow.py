@@ -13,6 +13,7 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_AWAY_TEMP,
     CONF_CLIMATE,
+    CONF_BOOST,
     CONF_COMPENSATION,
     CONF_DESK_OFF_DELAY,
     CONF_DESK_ON_DELAY,
@@ -28,6 +29,7 @@ from .const import (
     CONF_SCHEDULE,
     CONF_TEMP_SENSOR,
     DEFAULT_AWAY_TEMP,
+    DEFAULT_BOOST,
     DEFAULT_COMPENSATION,
     DEFAULT_DESK_OFF_DELAY,
     DEFAULT_DESK_ON_DELAY,
@@ -84,6 +86,7 @@ SETTINGS_SCHEMA = vol.Schema(
             CONF_IR_ONLY_OUTSIDE_SCHEDULE, default=DEFAULT_IR_ONLY_OUTSIDE_SCHEDULE
         ): selector.BooleanSelector(),
         vol.Required(CONF_COMPENSATION, default=DEFAULT_COMPENSATION): selector.BooleanSelector(),
+        vol.Required(CONF_BOOST, default=DEFAULT_BOOST): selector.BooleanSelector(),
         vol.Required(CONF_MAX_OFFSET, default=DEFAULT_MAX_OFFSET): _number(0.5, 5, 0.5, "K"),
     }
 )

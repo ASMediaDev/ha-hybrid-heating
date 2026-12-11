@@ -18,6 +18,7 @@ CONF_IR_MAX_RUNTIME = "ir_max_runtime"
 CONF_DESK_ON_DELAY = "desk_on_delay"
 CONF_IR_ONLY_OUTSIDE_SCHEDULE = "ir_only_outside_schedule"
 CONF_COMPENSATION = "compensation"
+CONF_BOOST = "boost"
 CONF_MAX_OFFSET = "max_offset"
 
 DEFAULT_NAME = "Arbeitszimmer"
@@ -30,6 +31,7 @@ DEFAULT_IR_MAX_RUNTIME = 120  # Minuten, 0 = unbegrenzt
 DEFAULT_DESK_ON_DELAY = 2  # Minuten
 DEFAULT_IR_ONLY_OUTSIDE_SCHEDULE = True
 DEFAULT_COMPENSATION = True
+DEFAULT_BOOST = True
 DEFAULT_MAX_OFFSET = 3.0  # K
 
 PRESET_AUTO = "auto"
