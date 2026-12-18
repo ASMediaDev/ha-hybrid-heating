@@ -1,13 +1,15 @@
 {
   "domain": "hybrid_heating",
   "name": "Hybridheizung",
-  "codeowners": [],
+  "codeowners": [
+    "@asmediadev"
+  ],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://git.asmediacloud.de/USERNAME/ha-hybrid-heating",
+  "documentation": "https://github.com/asmediadev/ha-hybrid-heating",
   "integration_type": "helper",
   "iot_class": "calculated",
-  "issue_tracker": "https://git.asmediacloud.de/USERNAME/ha-hybrid-heating/issues",
+  "issue_tracker": "https://github.com/asmediadev/ha-hybrid-heating/issues",
   "requirements": [],
   "version": "0.2.3"
 }

@@ -1,73 +1,81 @@
-# Hybridheizung für Home Assistant
+# Hybrid Heating for Home Assistant
 
-Heizkörper (z. B. tado über HomeKit) als Grundlast, Infrarotpanel als Booster am Schreibtisch. Zeitplan, Geofencing und Präsenz laufen komplett in Home Assistant.
+[![hacs](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz/)
+[![Validate](https://github.com/asmediadev/ha-hybrid-heating/actions/workflows/validate.yml/badge.svg)](https://github.com/asmediadev/ha-hybrid-heating/actions/workflows/validate.yml)
 
-## Regelung
+Combines a **radiator thermostat** (e.g. tado via HomeKit) as base load with an **infrared panel** on a smart plug as a fast booster at the desk. Schedule, geofencing and desk presence all run locally in Home Assistant – no vendor app or cloud schedule needed.
 
-| Situation | Heizkörper | Infrarotpanel |
+*Deutsche Beschreibung weiter unten.*
+
+## How it works
+
+| Situation | Radiator | Infrared panel |
 |---|---|---|
-| Niemand zu Hause | Abwesend-Temperatur | aus |
-| Zu Hause, Zeitplan aus | Eco-Temperatur | aus |
-| Zu Hause, Zeitplan an | Solltemperatur (+ tado-Ausgleich) | aus |
-| Am Schreibtisch, im Zeitplan | Solltemperatur (+ tado-Ausgleich) | an, bis Soll erreicht |
-| Am Schreibtisch, außerhalb des Zeitplans* | Eco-Temperatur | an, bis Soll erreicht |
-| …mit **Abend-Override** | Solltemperatur (+ tado-Ausgleich) | an, bis Soll erreicht |
+| Nobody home | away temperature | off |
+| Home, schedule off | eco temperature | off |
+| Home, schedule on | setpoint (+ compensation) | off |
+| At the desk, schedule on | setpoint (+ compensation) | on until setpoint |
+| At the desk, outside schedule\* | eco temperature | on until setpoint |
+| …with **evening override** | setpoint (+ compensation) | on until setpoint |
+| **After work** switch on | eco temperature | off |
 
-\* nur wenn „Außerhalb des Zeitplans nur Infrarot“ aktiv ist (Standard), sonst wie im Zeitplan.
+\* only with "outside schedule infrared only" enabled (default).
 
-- **Einschaltverzögerung:** Präsenz am Schreibtisch muss erst einige Minuten anliegen (Standard 2 min), kurzes Reingehen löst nichts aus.
-- **Nachlaufzeit:** Nach dem Aufstehen gilt der Schreibtisch noch eine Weile als belegt (Standard 5 min).
-- **Abend-Override:** Schalter `switch.<name>_abend_override`. Am Schreibtisch heizt dann auch abends der Heizkörper mit. Er geht um Mitternacht automatisch aus.
-- **tado-Ausgleich:** Misst das Thermostat am Heizkörper wärmer als dein Raumsensor, wird sein Soll um die Differenz angehoben (0,5-K-Schritte, max. 3 K). So bringt die Gasheizung den Raum wirklich auf Temperatur, statt zu früh aufzuhören.
-- **Schutz:** Maximale Infrarot-Laufzeit am Stück. Danach bleibt das Panel gesperrt, bis du den Schreibtisch verlässt.
-- **Schonend für tado:** Das Thermostat wird nur beschrieben, wenn sich das Soll ändert.
+- **Presence delays** – desk presence must last a few minutes before heating starts; after leaving, the desk counts as occupied for a while.
+- **Thermostat compensation** – a radiator thermostat measures warmer than the room. The difference to your room sensor is added to its setpoint (0.5 K steps, limited, changed at most every 10 min).
+- **Warm-up boost** – while the room is more than 1 K below the setpoint, the thermostat gets 25 °C so its valve opens fully.
+- **Sensor dropouts** – if the room sensor goes unavailable, its last value is held for 30 min, then estimated from the thermostat minus compensation.
+- **Evening override** (switch) – the radiator also heats at the desk outside the schedule. Resets at midnight.
+- **After work** (switch) – radiator to eco and panel off until the schedule starts next time.
+- **Safety** – maximum continuous infrared runtime; the panel stays locked until you leave the desk.
+- **Gentle on batteries** – the thermostat is only written when its target changes.
 
-**Presets:** Automatik (Standard), Komfort (Zeitplan ignorieren), Eco, Abwesend. Mit *Aus* werden Thermostat und Panel ausgeschaltet.
+Presets: auto (default), comfort (ignore schedule), eco, away. *Off* turns off thermostat and panel.
 
-**Attribute für Dashboards:** `betriebsart` (`away`, `eco`, `comfort`, `desk`, `desk_ir`, `off`), `heizkoerper_soll`, `tado_ausgleich_k`, `abend_override`, `infrarot_aktiv`, `infrarot_laufzeit_min`, `infrarot_gesperrt`, `schreibtisch_belegt`, `jemand_zuhause`, `zeitplan_aktiv`.
+State attributes for dashboards: `betriebsart` (`away`, `eco`, `comfort`, `desk`, `desk_ir`, `off`), `heizkoerper_soll`, `tado_ausgleich_k`, `temperatur_quelle`, `aufheiz_boost`, `abend_override`, `feierabend`, `infrarot_aktiv`, `infrarot_laufzeit_min`, `infrarot_gesperrt`, `schreibtisch_belegt`, `jemand_zuhause`, `zeitplan_aktiv`.
 
-## Installation & Updates
+## Installation
 
-### Variante A: direkt aus Gitea (mit `git pull`)
+### HACS (recommended)
 
-Einmalig im Terminal / SSH-Add-on von Home Assistant:
+1. HACS → ⋮ → *Custom repositories* → `https://github.com/asmediadev/ha-hybrid-heating`, type *Integration*.
+2. Install **Hybrid Heating**, restart Home Assistant.
 
-```bash
-cd /config
-git clone https://git.asmediacloud.de/USERNAME/ha-hybrid-heating.git repos/ha-hybrid-heating
-ln -s /config/repos/ha-hybrid-heating/custom_components/hybrid_heating /config/custom_components/hybrid_heating
-```
+### Manual
 
-Liegt dort noch eine alte Kopie von `custom_components/hybrid_heating`, diese vorher löschen.
+Copy `custom_components/hybrid_heating` into your `config/custom_components` folder and restart.
 
-Update:
+### Setup
 
-```bash
-cd /config/repos/ha-hybrid-heating && git pull
-```
+Settings → Devices & services → Add integration → **Hybridheizung**. Select thermostat, infrared plug, presence sensor, persons (geofencing), schedule helper and a room temperature sensor outside the panel's radiation. Everything can be changed later via *Configure*.
 
-Danach Home Assistant neu starten.
+### tado locally via HomeKit
 
-### Variante B: über den Marketplace (HACS)
+Without Auto-Assist tado allows only 100 cloud requests per day. Add tado through the *HomeKit Device* integration instead and set "Manual control on tado device" to *Until you resume schedule* in the tado app for the room, otherwise the tado schedule overrides Home Assistant.
 
-Der Marketplace funktioniert nur mit öffentlichen GitHub-Repositories. Lege in Gitea einen **Push-Mirror** auf ein öffentliches GitHub-Repository an (Repository → Einstellungen → Mirror). Das GitHub-Repo fügst du in Home Assistant unter Marketplace → Benutzerdefinierte Repositories als *Integration* hinzu. Neue Versionen erscheinen dann als normales Update. Für saubere Versionen: in `manifest.json` die Version erhöhen und einen Release/Tag `vX.Y.Z` anlegen.
-
-### Einrichten
-
-1. Einstellungen → Geräte & Dienste → Integration hinzufügen → „Hybridheizung“.
-2. Entitäten wählen: Thermostat, Infrarot-Steckdose, Präsenzmelder, Personen (Geofencing), Zeitplan-Helfer, Raumtemperatursensor (außerhalb des Infrarot-Strahlbereichs).
-3. Alle Werte lassen sich später unter *Konfigurieren* ändern.
-
-## tado lokal über HomeKit
-
-Ohne Auto-Assist erlaubt tado nur 100 Cloud-Anfragen pro Tag. tado über das HomeKit-Device-Integration lokal einbinden und die Cloud-Integration entfernen oder ihr Polling abschalten. In der tado-App für den Raum „Manuelle Steuerung am Gerät“ auf „Bis du den Zeitplan fortsetzt“ stellen, sonst überschreibt der tado-Zeitplan die Vorgaben.
-
-## Tests
+## Development
 
 ```bash
 pip install -r requirements_test.txt
 pytest
 ```
+
+---
+
+## Deutsch
+
+Heizkörper (z. B. tado über HomeKit) als Grundlast, Infrarotpanel als schneller Booster am Schreibtisch. Zeitplan, Geofencing und Präsenz laufen komplett in Home Assistant.
+
+- **Regelung:** siehe Tabelle oben. Am Schreibtisch heizt das Panel, bis das Soll erreicht ist; außerhalb des Zeitplans bleibt der Heizkörper auf Eco.
+- **tado-Ausgleich:** Das Thermostat misst am Heizkörper zu warm, die Differenz zum Raumsensor wird auf sein Soll aufgeschlagen.
+- **Aufheiz-Boost:** Liegt der Raum mehr als 1 K unter dem Soll, bekommt das Thermostat 25 °C, damit das Ventil ganz öffnet.
+- **Abend-Override:** Schalter, mit dem abends am Schreibtisch auch der Heizkörper mitheizt. Geht um Mitternacht aus.
+- **Feierabend:** Schalter, der Heizkörper auf Eco und Panel aus stellt, bis der Zeitplan das nächste Mal startet.
+- **Installation:** über HACS als benutzerdefiniertes Repository (siehe oben) oder Ordner manuell kopieren. Danach Einstellungen → Geräte & Dienste → Integration hinzufügen → „Hybridheizung“.
+
+## License
+
+MIT – see [LICENSE](LICENSE).
 
 ## Changelog
 
