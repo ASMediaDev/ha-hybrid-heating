@@ -97,6 +97,7 @@ from .const import (
     PRESET_COMFORT,
     PRESET_ECO,
     PRESETS,
+    SIGNAL_FEIERABEND,
     SIGNAL_OVERRIDE,
 )
 
@@ -207,6 +208,11 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
                 self.hass, SIGNAL_OVERRIDE.format(self._entry_id), self._async_override_changed
             )
         )
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, SIGNAL_FEIERABEND.format(self._entry_id), self._async_override_changed
+            )
+        )
 
         self._desk_present = self._is_on(self._desk) if self._desk else False
         await self._async_control()
@@ -229,6 +235,9 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
 
     def _override_active(self) -> bool:
         return bool(self.hass.data.get(DOMAIN, {}).get(self._entry_id, {}).get("override"))
+
+    def _feierabend_active(self) -> bool:
+        return bool(self.hass.data.get(DOMAIN, {}).get(self._entry_id, {}).get("feierabend"))
 
     # -------------------------------------------------------------------- Events
 
@@ -375,6 +384,8 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
         # Automatik
         if not self._anyone_home():
             return MODE_AWAY
+        if self._feierabend_active():
+            return MODE_ECO
         if self._desk_present:
             if (
                 self._ir_only_outside
@@ -578,6 +589,7 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
             "temperatur_quelle": self._temp_source,
             "aufheiz_boost": self._boost,
             "abend_override": self._override_active(),
+            "feierabend": self._feierabend_active(),
             "infrarot_aktiv": self._is_on(self._heater),
             "infrarot_laufzeit_min": runtime,
             "infrarot_gesperrt": self._ir_locked,

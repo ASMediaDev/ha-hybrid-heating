@@ -46,5 +46,6 @@ MODE_ECO = "eco"
 MODE_COMFORT = "comfort"
 MODE_DESK = "desk"
 SIGNAL_OVERRIDE = "hybrid_heating_override_{}"
+SIGNAL_FEIERABEND = "hybrid_heating_feierabend_{}"
 
 MODE_DESK_IR = "desk_ir"  # Schreibtisch außerhalb des Zeitplans: nur Infrarot

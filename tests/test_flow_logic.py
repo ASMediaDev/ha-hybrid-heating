@@ -195,3 +195,27 @@ async def test_boost(hass):
     # Eco: kein Boost
     hass.states.async_set(SCHED, "off"); hass.states.async_set(TEMP, "15.0"); await hass.async_block_till_done()
     assert hass.states.get(ENT).attributes["aufheiz_boost"] is False
+
+
+async def test_feierabend(hass):
+    from homeassistant.helpers import entity_registry as er
+    set_temp, on, off = await setup(hass, {**NEW, "desk_on_delay": 0})
+    sw = [e.entity_id for e in er.async_get(hass).entities.values() if e.unique_id.endswith("_feierabend")][0]
+    hass.states.async_set(SCHED, "on"); hass.states.async_set(DESK, "on"); hass.states.async_set(TEMP, "18.0")
+    await hass.async_block_till_done()
+    assert hass.states.get(ENT).attributes["betriebsart"] == "desk"
+    hass.states.async_set(PLUG, "on"); await hass.async_block_till_done()
+    # Feierabend: Eco, Infrarot aus, obwohl Zeitplan läuft und Schreibtisch belegt ist
+    await hass.services.async_call("switch", "turn_on", {"entity_id": sw}, blocking=True)
+    await hass.async_block_till_done()
+    a = hass.states.get(ENT).attributes
+    assert a["betriebsart"] == "eco" and a["feierabend"] is True
+    assert set_temp[-1].data["temperature"] == 18  # eco_temp
+    assert off and off[-1].data["entity_id"] == PLUG
+    # Zeitplan endet -> bleibt an
+    hass.states.async_set(SCHED, "off"); await hass.async_block_till_done()
+    assert hass.states.get(sw).state == "on"
+    # Zeitplan startet wieder -> Feierabend aus, normale Regelung
+    hass.states.async_set(SCHED, "on"); await hass.async_block_till_done()
+    assert hass.states.get(sw).state == "off"
+    assert hass.states.get(ENT).attributes["betriebsart"] == "desk"

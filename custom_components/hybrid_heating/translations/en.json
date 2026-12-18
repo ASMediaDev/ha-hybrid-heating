@@ -121,6 +121,9 @@
     "switch": {
       "override": {
         "name": "Evening override"
+      },
+      "feierabend": {
+        "name": "After work"
       }
     }
   }

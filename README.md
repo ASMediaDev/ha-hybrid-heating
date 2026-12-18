@@ -71,6 +71,7 @@ pytest
 
 ## Changelog
 
+- **0.2.3** – Neuer Schalter „Feierabend“: Heizkörper auf Eco und Infrarot aus, bis der Zeitplan das nächste Mal startet (ohne Zeitplan: bis Mitternacht). Übersteht Neustarts; neues Attribut `feierabend`.
 - **0.2.2** – Aufheiz-Boost: Liegt der Raum mehr als 1 K unter dem Soll, bekommt das Thermostat 25 °C (Ventil ganz offen); Ausstieg bei Soll − 0,5 K. Abschaltbar in den Optionen; neues Attribut `aufheiz_boost`.
 - **0.2.1** – Raumsensor-Ausfall: letzter Wert wird 30 min gehalten, danach Schätzung aus tado minus Ausgleich (kein Flattern mehr); tado-Ausgleich ändert sich höchstens alle 10 min; neues Attribut `temperatur_quelle`.
 - **0.2.0** – Einschaltverzögerung Präsenz, „Außerhalb des Zeitplans nur Infrarot“, Abend-Override mit Mitternachts-Reset, automatischer tado-Ausgleich.

@@ -121,6 +121,9 @@
     "switch": {
       "override": {
         "name": "Abend-Override"
+      },
+      "feierabend": {
+        "name": "Feierabend"
       }
     }
   }
