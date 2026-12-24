@@ -219,3 +219,59 @@ async def test_feierabend(hass):
     hass.states.async_set(SCHED, "on"); await hass.async_block_till_done()
     assert hass.states.get(sw).state == "off"
     assert hass.states.get(ENT).attributes["betriebsart"] == "desk"
+
+
+def _uid(hass, suffix):
+    from homeassistant.helpers import entity_registry as er
+    return [e.entity_id for e in er.async_get(hass).entities.values() if e.unique_id.endswith(suffix)][0]
+
+
+async def test_urlaub(hass, freezer):
+    import datetime as _dt
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2026-12-24 10:00:00+01:00")
+    set_temp, on, off = await setup(hass, {**NEW, "desk_on_delay": 0})
+    sw, bis = _uid(hass, "_urlaub"), _uid(hass, "_urlaub_bis")
+    hass.states.async_set(SCHED, "on"); hass.states.async_set(TEMP, "18.0"); await hass.async_block_till_done()
+    assert hass.states.get(ENT).attributes["betriebsart"] == "comfort"
+    await hass.services.async_call("date", "set_value", {"entity_id": bis, "date": "2026-12-27"}, blocking=True)
+    await hass.services.async_call("switch", "turn_on", {"entity_id": sw}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get(ENT).attributes["betriebsart"] == "eco"
+    # Schreibtisch im Urlaub: nur Infrarot
+    hass.states.async_set(DESK, "on"); await hass.async_block_till_done()
+    assert hass.states.get(ENT).attributes["betriebsart"] == "desk_ir"
+    # nach dem letzten Urlaubstag automatisch aus
+    freezer.move_to("2026-12-28 00:00:01+01:00")
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+    async_fire_time_changed(hass); await hass.async_block_till_done()
+    assert hass.states.get(sw).state == "off"
+    assert hass.states.get(ENT).attributes["betriebsart"] == "desk"
+
+
+async def test_heat_timer_and_presence_off(hass, freezer):
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+    set_temp, on, off = await setup(hass, {**NEW, "desk_on_delay": 0})
+    sw = _uid(hass, "_heat_timer")
+    urlaub = _uid(hass, "_urlaub")
+    hass.states.async_set(SCHED, "off"); hass.states.async_set(TEMP, "17.0"); await hass.async_block_till_done()
+    await hass.services.async_call("switch", "turn_on", {"entity_id": urlaub}, blocking=True)
+    assert hass.states.get(ENT).attributes["betriebsart"] == "eco"
+    # Heizen auf Zeit schlägt Urlaub
+    hass.states.async_set(DESK, "on"); await hass.async_block_till_done()
+    await hass.services.async_call("switch", "turn_on", {"entity_id": sw}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get(ENT).attributes["betriebsart"] == "desk"
+    assert hass.states.get(sw).attributes["endet_um"] is not None
+    # 20 min weg -> bleibt an, 31 min weg -> aus
+    hass.states.async_set(DESK, "off"); await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=20)); async_fire_time_changed(hass); await hass.async_block_till_done()
+    assert hass.states.get(sw).state == "on"
+    freezer.tick(timedelta(minutes=11)); async_fire_time_changed(hass); await hass.async_block_till_done()
+    assert hass.states.get(sw).state == "off"
+    assert hass.states.get(ENT).attributes["betriebsart"] == "eco"
+    # Heizdauer läuft ab (Schreibtisch belegt)
+    hass.states.async_set(DESK, "on"); await hass.async_block_till_done()
+    await hass.services.async_call("switch", "turn_on", {"entity_id": sw}, blocking=True)
+    freezer.tick(timedelta(hours=3, minutes=1)); async_fire_time_changed(hass); await hass.async_block_till_done()
+    assert hass.states.get(sw).state == "off"

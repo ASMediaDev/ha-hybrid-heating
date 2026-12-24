@@ -124,6 +124,25 @@
       },
       "feierabend": {
         "name": "Feierabend"
+      },
+      "urlaub": {
+        "name": "Urlaub"
+      },
+      "heat_timer": {
+        "name": "Heizen auf Zeit"
+      }
+    },
+    "number": {
+      "heat_hours": {
+        "name": "Heizdauer"
+      },
+      "absent_off": {
+        "name": "Aus ohne Präsenz nach"
+      }
+    },
+    "date": {
+      "urlaub_bis": {
+        "name": "Letzter Urlaubstag"
       }
     }
   }

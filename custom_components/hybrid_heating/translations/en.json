@@ -124,6 +124,25 @@
       },
       "feierabend": {
         "name": "After work"
+      },
+      "urlaub": {
+        "name": "Vacation"
+      },
+      "heat_timer": {
+        "name": "Timed heating"
+      }
+    },
+    "number": {
+      "heat_hours": {
+        "name": "Heating duration"
+      },
+      "absent_off": {
+        "name": "Off without presence after"
+      }
+    },
+    "date": {
+      "urlaub_bis": {
+        "name": "Last vacation day"
       }
     }
   }

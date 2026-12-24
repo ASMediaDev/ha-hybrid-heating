@@ -98,6 +98,7 @@ from .const import (
     PRESET_ECO,
     PRESETS,
     SIGNAL_FEIERABEND,
+    SIGNAL_STATE,
     SIGNAL_OVERRIDE,
 )
 
@@ -213,6 +214,11 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
                 self.hass, SIGNAL_FEIERABEND.format(self._entry_id), self._async_override_changed
             )
         )
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, SIGNAL_STATE.format(self._entry_id), self._async_override_changed
+            )
+        )
 
         self._desk_present = self._is_on(self._desk) if self._desk else False
         await self._async_control()
@@ -236,8 +242,11 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
     def _override_active(self) -> bool:
         return bool(self.hass.data.get(DOMAIN, {}).get(self._entry_id, {}).get("override"))
 
+    def _shared(self, key: str) -> bool:
+        return bool(self.hass.data.get(DOMAIN, {}).get(self._entry_id, {}).get(key))
+
     def _feierabend_active(self) -> bool:
-        return bool(self.hass.data.get(DOMAIN, {}).get(self._entry_id, {}).get("feierabend"))
+        return self._shared("feierabend")
 
     # -------------------------------------------------------------------- Events
 
@@ -384,17 +393,16 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
         # Automatik
         if not self._anyone_home():
             return MODE_AWAY
+        if self._shared("timer"):
+            return MODE_DESK if self._desk_present else MODE_COMFORT
         if self._feierabend_active():
             return MODE_ECO
+        schedule = self._schedule_active() and not self._shared("urlaub")
         if self._desk_present:
-            if (
-                self._ir_only_outside
-                and not self._schedule_active()
-                and not self._override_active()
-            ):
+            if self._ir_only_outside and not schedule and not self._override_active():
                 return MODE_DESK_IR
             return MODE_DESK
-        if self._schedule_active():
+        if schedule:
             return MODE_COMFORT
         return MODE_ECO
 
@@ -590,6 +598,8 @@ class HybridHeatingClimate(ClimateEntity, RestoreEntity):
             "aufheiz_boost": self._boost,
             "abend_override": self._override_active(),
             "feierabend": self._feierabend_active(),
+            "urlaub": self._shared("urlaub"),
+            "heizen_auf_zeit": self._shared("timer"),
             "infrarot_aktiv": self._is_on(self._heater),
             "infrarot_laufzeit_min": runtime,
             "infrarot_gesperrt": self._ir_locked,
